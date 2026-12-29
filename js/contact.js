@@ -1,4 +1,4 @@
-import { validateContact } from "./validation.js";
+import { FALLBACK_MESSAGE, validateContact } from "./validation.js";
 
 const form = document.querySelector("#contact-form");
 if (form) {
@@ -36,9 +36,9 @@ if (form) {
         body: JSON.stringify(payload),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) {
+      if (!response.ok || data.ok !== true) {
         if (data.fields) showErrors(form, data.fields);
-        showFormError(form, data.error || "We could not send your message. Please call us or try again.");
+        showFormError(form, data.error || FALLBACK_MESSAGE);
         submitButton.disabled = false;
         return;
       }
@@ -48,7 +48,7 @@ if (form) {
       success.hidden = false;
       success.focus();
     } catch {
-      showFormError(form, "We could not send your message. Please call us or try again.");
+      showFormError(form, FALLBACK_MESSAGE);
       submitButton.disabled = false;
     }
   });

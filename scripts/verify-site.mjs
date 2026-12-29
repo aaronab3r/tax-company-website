@@ -24,22 +24,8 @@ import {
   validateRemoteFiling,
   consumeRateLimit,
 } from "../netlify/functions/_lib/security.mjs";
-import {
-  buildFolderName,
-  clearAccessTokenCache,
-  createSignedJwt,
-  getAccessToken,
-  loadServiceAccount,
-} from "../netlify/functions/_lib/google.mjs";
-import {
-  CONTACT_CONFIRMATION,
-  REMOTE_FILING_CONFIRMATION,
-  buildContactClientEmail,
-  buildNotification,
-  buildRemoteClientEmail,
-  prepareDelivery,
-  sendEmail,
-} from "../netlify/functions/_lib/email.mjs";
+import vm from "node:vm";
+import { CONTACT_CONFIRMATION, REMOTE_FILING_CONFIRMATION } from "../netlify/functions/_lib/apps-script.mjs";
 import contactHandler from "../netlify/functions/contact.mjs";
 import completeHandler from "../netlify/functions/remote-filing-complete.mjs";
 import initHandler, { formatSubmissionSummary } from "../netlify/functions/remote-filing-init.mjs";
@@ -454,32 +440,12 @@ check(toml.includes("Permissions-Policy"), "permissions policy");
 const pkg = JSON.parse(read("package.json"));
 check(pkg.type === "module", "package type module");
 check(pkg.scripts && pkg.scripts.test === "node scripts/verify-site.mjs", "test script");
-check(pkg.dependencies && pkg.dependencies.nodemailer, "nodemailer dependency");
-
+check(!pkg.dependencies?.nodemailer, "no SMTP dependency");
 const docs = read("docs/BACKEND_SETUP.md");
-for (const name of [
-  "GOOGLE_OAUTH_CLIENT_ID",
-  "GOOGLE_OAUTH_CLIENT_SECRET",
-  "GOOGLE_OAUTH_REFRESH_TOKEN",
-  "GOOGLE_SERVICE_ACCOUNT_JSON",
-  "GOOGLE_SERVICE_ACCOUNT_EMAIL",
-  "GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY",
-  "GOOGLE_DRIVE_REMOTE_FILING_FOLDER_ID",
-  "GOOGLE_SHEETS_ID",
-  "NOTIFICATION_EMAIL",
-  "RESEND_API_KEY",
-  "RESEND_FROM",
-  "SMTP_HOST",
-  "SMTP_PORT",
-  "SMTP_USER",
-  "SMTP_PASS",
-  "SMTP_FROM",
-  "EMAIL_DISABLED",
-  "TEST_EMAIL_OVERRIDE",
-]) {
-  check(docs.includes(name), `docs name ${name}`);
+for (const name of ["APPS_SCRIPT_URL", "APPS_SCRIPT_SHARED_SECRET", "TEST_EMAIL_OVERRIDE"]) {
+  check(docs.includes(name), "docs name " + name);
 }
-check(docs.includes("[PREVIEW TEST]"), "docs explain preview prefix");
+check(docs.includes("[TEST MODE]"), "docs explain test prefix");
 check(docs.includes(REMOTE_FILING_CONFIRMATION), "docs include confirmation sentence");
 
 for (const file of scannedFiles) {
@@ -665,74 +631,6 @@ check(!validateRemoteComplete({ ...complete.value, uploadedCount: 11 }).ok, "com
 
 const summary = formatSubmissionSummary(happyRemote.value, "RF-20261229-AB12CD", "2026-12-29T00:00:00.000Z");
 check(summary.includes("1234") && summary.includes("Ana Lopez"), "drive summary keeps the return details");
-const notice = buildNotification({
-  submissionId: "RF-20261229-AB12CD",
-  link: "https://drive.google.com/drive/folders/1a2b3c4d5e6f7g8h9i0",
-});
-check(notice.text.split("\n").length === 3, "notification is three lines");
-check(!/ssn|routing|account number|date of birth|1234/i.test(notice.text), "notification has no tax details");
-check(buildRemoteClientEmail().text === REMOTE_FILING_CONFIRMATION, "client email text is exact");
-check(buildContactClientEmail().text.startsWith(CONTACT_CONFIRMATION), "contact email starts with confirmation");
-let threw = false;
-try {
-  buildNotification({ submissionId: "RF-20261229-AB12CD", link: "https://example.com/ssn-file" });
-} catch {
-  threw = true;
-}
-check(threw, "notification rejects a sensitive link");
-
-const savedOverride = process.env.TEST_EMAIL_OVERRIDE;
-const savedDisabled = process.env.EMAIL_DISABLED;
-process.env.TEST_EMAIL_OVERRIDE = "preview@example.com";
-const preview = prepareDelivery({
-  to: "ramirezlegacyconsulting@gmail.com",
-  subject: "New website submission RF-20261229-AB12CD",
-  text: notice.text,
-});
-check(preview.to === "preview@example.com", "preview override recipient");
-check(preview.subject.startsWith("[PREVIEW TEST] "), "preview subject prefix");
-process.env.EMAIL_DISABLED = "true";
-const skipped = await sendEmail({ to: "client@example.com", subject: "Hello", text: REMOTE_FILING_CONFIRMATION });
-check(skipped.sent === false && skipped.skipped === true && skipped.preview === true, "disabled email skips sending");
-if (savedOverride == null) delete process.env.TEST_EMAIL_OVERRIDE;
-else process.env.TEST_EMAIL_OVERRIDE = savedOverride;
-if (savedDisabled == null) delete process.env.EMAIL_DISABLED;
-else process.env.EMAIL_DISABLED = savedDisabled;
-
-const { publicKey, privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
-const pem = privateKey.export({ type: "pkcs8", format: "pem" });
-const account = loadServiceAccount({
-  GOOGLE_SERVICE_ACCOUNT_EMAIL: "sa@example.iam.gserviceaccount.com",
-  GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY: pem.replace(/\n/g, "\\n"),
-});
-check(account.private_key.includes("\n"), "escaped private key newlines are restored");
-const token = createSignedJwt(account, 1_700_000_000);
-const [encodedHeader, encodedClaims, signature] = token.split(".");
-const verifier = crypto.createVerify("RSA-SHA256");
-verifier.update(`${encodedHeader}.${encodedClaims}`);
-verifier.end();
-check(verifier.verify(publicKey, Buffer.from(signature, "base64url")), "jwt signature verifies");
-const claims = JSON.parse(Buffer.from(encodedClaims, "base64url").toString("utf8"));
-check(claims.iss === "sa@example.iam.gserviceaccount.com", "jwt issuer");
-check(claims.aud === "https://oauth2.googleapis.com/token", "jwt audience");
-check(claims.exp === 1_700_000_000 + 3600, "jwt expiry");
-check(String(claims.scope).includes("https://www.googleapis.com/auth/drive"), "jwt drive scope");
-check(String(claims.scope).includes("https://www.googleapis.com/auth/spreadsheets"), "jwt sheets scope");
-const rawJson = JSON.stringify({ client_email: "json@example.iam.gserviceaccount.com", private_key: pem });
-const fromJson = loadServiceAccount({ GOOGLE_SERVICE_ACCOUNT_JSON: rawJson });
-const fromBase64 = loadServiceAccount({ GOOGLE_SERVICE_ACCOUNT_JSON: Buffer.from(rawJson).toString("base64") });
-check(fromJson.client_email === fromBase64.client_email, "json and base64 service accounts match");
-let missing = false;
-try {
-  loadServiceAccount({});
-} catch {
-  missing = true;
-}
-check(missing, "missing service account throws");
-check(
-  buildFolderName("Ana María López", "RF-20261229-AB12CD", new Date(Date.UTC(2026, 11, 29))) === "2026-12-29_Ana_Maria_Lopez_AB12CD",
-  "folder name format",
-);
 check(/^GT-\d{8}-[A-F0-9]{6}$/.test(createSubmissionId("GT", new Date(Date.UTC(2026, 11, 29)))), "submission id shape");
 
 consumeRateLimit.reset();
@@ -792,105 +690,134 @@ check(!validateRemoteComplete({ ...complete.value, folderUrl: complete.value.fol
 // Exercise the actual Netlify Request/Response handlers without network or live credentials.
 const originalFetch = globalThis.fetch;
 const originalEnv = process.env;
-const origin = "https://example.test";
+const endpoint = "https://script.google.com/macros/s/example/exec";
+const testEmail = "aaronthegoat192@gmail.com";
 const folderId = complete.value.folderId;
-const location = "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=mock";
-const rows = [];
-const mail = [];
-const files = [];
-let folder;
-let record;
-async function submit(handler, body) {
-  const request = new Request(origin + "/", {
-    method: "POST",
-    headers: { origin, "Content-Type": "application/json" },
-    body: JSON.stringify({ ...body, company_website: "", _startedAt: Date.now() - 3000 }),
-  });
-  const response = await handler(request, { ip: "192.0.2.1" });
-  check(response.headers.get("cache-control") === "no-store", "uncached function response");
-  return { status: response.status, ...await response.json() };
-}
-try {
-  process.env = {
-    GOOGLE_SERVICE_ACCOUNT_JSON: rawJson, GOOGLE_SHEETS_ID: "sheet",
-    GOOGLE_DRIVE_REMOTE_FILING_FOLDER_ID: "parent", RESEND_API_KEY: "fake",
-    RESEND_FROM: "from@example.test", TEST_EMAIL_OVERRIDE: "preview@example.test",
-  };
-  Object.assign(process.env, {
-    GOOGLE_OAUTH_CLIENT_ID: "test-client",
-    GOOGLE_OAUTH_CLIENT_SECRET: "secret+&",
-    GOOGLE_OAUTH_REFRESH_TOKEN: "refresh/token",
-  });
-  let exchanges = 0;
-  globalThis.fetch = async (url, options) => {
-    exchanges++;
-    check(url === "https://oauth2.googleapis.com/token" && options.method === "POST", "OAuth token endpoint");
-    check(options.headers["Content-Type"] === "application/x-www-form-urlencoded", "OAuth form encoding");
-    const form = new URLSearchParams(options.body.toString());
-    check(form.get("grant_type") === "refresh_token" && !form.has("assertion"), "OAuth takes precedence");
-    check(form.get("client_id") === "test-client" && form.get("client_secret") === "secret+&" &&
-      form.get("refresh_token") === "refresh/token", "OAuth refresh credentials");
-    return Response.json({ access_token: "oauth-access", expires_in: 3600 });
-  };
-  check(await getAccessToken() === "oauth-access", "OAuth token exchange");
-  check(await getAccessToken() === "oauth-access" && exchanges === 1, "OAuth access token cached");
-  clearAccessTokenCache();
-  delete process.env.GOOGLE_OAUTH_REFRESH_TOKEN;
+const rows = [], mail = [], files = [];
+const cache = new Map();
+const folder = {
+  getId: () => folderId,
+  getUrl: () => "https://drive.google.com/drive/folders/" + folderId,
+  isTrashed: () => false,
+  getParents: () => ({ next: () => ({ getId: () => "parent" }) }),
+  createFolder: () => folder,
+  createFile(name, text) {
+    const id = String(files.length);
+    const file = { getId: () => id, getName: () => name.name || name, getSize: () => name.size, text };
+    files.push(file);
+    return file;
+  },
+  getFilesByName: name => ({ hasNext: () => files.some(file => file.getName() === name) }),
+  getFiles() {
+    let i = 0;
+    return { hasNext: () => i < files.length, next: () => files[i++] };
+  },
+};
+const sandbox = {
+  ContentService: { MimeType: { JSON: "json" }, createTextOutput: text => ({ setMimeType: () => JSON.parse(text) }) },
+  PropertiesService: { getScriptProperties: () => ({ getProperties: () => ({
+    ROOT_FOLDER_ID: "root", REMOTE_FILING_FOLDER_ID: "parent", SPREADSHEET_ID: "book",
+  }) }) },
+  DriveApp: { getFolderById: () => folder },
+  SpreadsheetApp: { flush() {}, openById: () => ({
+    getUrl: () => "https://docs.google.com/spreadsheets/d/book",
+    getSheetByName: () => ({ appendRow: row => rows.push(row) }),
+  }) },
+  LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+  CacheService: { getScriptCache: () => ({
+    put: (key, value) => cache.set(key, value), get: key => cache.get(key) ?? null, remove: key => cache.delete(key),
+  }) },
+  ScriptApp: { getService: () => ({ getUrl: () => endpoint }) },
+  Utilities: { getUuid: () => crypto.randomUUID(), base64Decode: value => Buffer.from(value, "base64"),
+    newBlob: (bytes, type, name) => ({ name, size: bytes.length }) },
+  MailApp: { sendEmail: (to, subject, body) => mail.push({ to, subject, body }) },
+};
+const source = read("apps-script/Code.gs");
+for (const needle of ["function setupStorage", "function doPost", "contact", "remote_filing_init",
+  "remote_filing_upload", "remote_filing_complete", REMOTE_FILING_CONFIRMATION, testEmail,
+  'const SHARED_SECRET = "__REPLACE_WITH_SHARED_SECRET__";']) check(source.includes(needle), "Apps Script " + needle);
+const secret = crypto.randomUUID();
+const run = code => vm.runInNewContext(code + "\ndoPost", { ...sandbox });
+const post = run(source.replace("__REPLACE_WITH_SHARED_SECRET__", secret));
+const invoke = payload => post({ postData: { contents: JSON.stringify(payload) } });
+check(!run(source)({ postData: { contents: JSON.stringify({ action: "contact", sharedSecret: "__REPLACE_WITH_SHARED_SECRET__" }) } }).ok, "placeholder blocked");
+check(!invoke({ action: "contact", sharedSecret: "wrong" }).ok && !rows.length, "invalid secret blocked");
 
-  globalThis.fetch = async (url, options) => {
-    const target = new URL(url);
-    if (target.host === "oauth2.googleapis.com") {
-      check(options.body.has("assertion"), "incomplete OAuth credentials fall back to service account");
-      return Response.json({ access_token: "fake" });
+async function submit(handler, body, headers = {}) {
+  const response = await handler(new Request("https://example.test/", {
+    method: "POST", headers, body: JSON.stringify({ _startedAt: Date.now() - 5000, ...body }),
+  }), { ip: "192.0.2.1" });
+  check(response.headers.get("cache-control") === "no-store", "uncached function response");
+  return { status: response.status, expired: response.headers.get("X-Upload-Expired"), ...await response.json() };
+}
+
+try {
+  process.env = { APPS_SCRIPT_SHARED_SECRET: secret };
+  const handlers = [[contactHandler, goodContact.value], [initHandler, validRemote()], [completeHandler, complete.value]];
+  for (const [handler, body] of handlers) {
+    consumeRateLimit.reset();
+    delete process.env.APPS_SCRIPT_URL;
+    for (const failure of ["unset", "network", "http", "invalid", "rejected"]) {
+      if (failure !== "unset") process.env.APPS_SCRIPT_URL = endpoint;
+      globalThis.fetch = async () => {
+        if (failure === "http") return new Response("", { status: 502 });
+        if (failure === "invalid") return new Response("invalid");
+        if (failure === "rejected") return Response.json({ ok: false });
+        throw new Error("offline");
+      };
+      const result = await submit(handler, body);
+      check(result.status === 503 && result.ok === false && result.fallback === true &&
+        result.error === "Online submissions are being set up. Please call (786) 267-0673 or email ramirezlegacyconsulting@gmail.com.",
+        handler.name + " fallback " + failure);
     }
-    if (target.host === "sheets.googleapis.com") {
-      rows.push(JSON.parse(options.body).values[0]);
-      return Response.json({});
-    }
-    if (target.host === "api.resend.com") {
-      mail.push(JSON.parse(options.body));
-      return Response.json({});
-    }
-    if (target.searchParams.get("uploadType") === "resumable") {
-      check(options.headers.get("origin") === origin, "session receives browser origin");
-      check(options.headers.get("x-upload-content-length") === "10", "session length");
-      check(options.headers.get("x-upload-content-type") === "application/pdf", "session MIME");
-      check(JSON.parse(options.body).parents[0] === folderId, "upload restricted to folder");
-      return new Response(null, { headers: { location } });
-    }
-    if (target.searchParams.get("uploadType") === "multipart") {
-      const parts = options.body.toString().split("\r\n\r\n");
-      const meta = JSON.parse(parts[1].split("\r\n")[0]);
-      if (meta.name === "submission-data.json") record = JSON.parse(parts[2].split("\r\n--")[0]);
-      files.push({ id: meta.name, name: meta.name });
-      return Response.json(meta);
-    }
-    if (target.searchParams.has("q")) return Response.json({ files });
-    if (target.searchParams.get("alt") === "media") return Response.json(record);
-    if (options.method === "POST") folder = { ...JSON.parse(options.body), id: folderId };
-    return Response.json(folder);
-  };
-  for (const handler of [contactHandler, initHandler, completeHandler]) {
-    check((await submit(handler, {})).status === 400, "reject invalid function payload");
-    check((await handler(new Request(origin))).status === 405, "function requires POST");
+    check((await submit(handler, { ...body, company_website: "spam" })).status === 400, "honeypot " + handler.name);
+    check((await submit(handler, { ...body, _startedAt: Date.now() })).status === 400, "timing " + handler.name);
+    consumeRateLimit.reset();
+    for (let i = 0; i < 9; i++) check((await submit(handler, {})).status === (i < 8 ? 400 : 429), "validation and rate " + handler.name);
   }
-  const inquiry = await submit(contactHandler, goodContact.value);
-  check(inquiry.ok && rows[0]?.length === 8, "contact row saved");
-  const init = await submit(initHandler, validRemote({ files: [{ name: "doc.pdf", size: 10 }] }));
-  check(init.ok && init.uploads[0].uploadUrl === location && record.ssnLast4 === "1234", "init stores record and returns session");
-  const finish = { ...complete.value, submissionId: init.submissionId };
-  check((await submit(completeHandler, finish)).status === 409, "missing upload blocks completion");
-  files.push({ name: "doc.pdf", size: "10", mimeType: "application/pdf" });
-  check((await submit(completeHandler, { ...finish, email: "changed@example.com" })).status === 400, "reject changed recipient");
+  consumeRateLimit.reset();
+  globalThis.fetch = async () => Response.json({ ok: false, expired: true });
+  const expired = await submit(completeHandler, complete.value);
+  check(expired.status === 503 && expired.expired === "true" && expired.fallback, "expired session can restart");
+  const pdf = { name: "doc.pdf", size: 3, type: "application/pdf" };
+  for (const list of [Array(11).fill(pdf), [{ ...pdf, size: MAX_FILE_BYTES + 1 }], [{ ...pdf, name: "bad.exe" }]]) {
+    check((await submit(initHandler, validRemote({ files: list }))).status === 400, "init blocks invalid metadata");
+  }
+  globalThis.fetch = async (url, options) => {
+    const payload = JSON.parse(options.body);
+    check(url === endpoint && options.redirect === "follow" && payload.sharedSecret === secret, "authenticated forwarding");
+    check(payload.testMode && payload.testEmailOverride === testEmail, "test routing");
+    return Response.json(invoke(payload));
+  };
+  const inquiry = await submit(contactHandler, goodContact.value, { "X-Test-Mode": "true" });
+  check(inquiry.ok && rows[0].length === 8, "contact delivery");
+  process.env.TEST_EMAIL_OVERRIDE = "any";
+  const init = await submit(initHandler, validRemote({ files: [pdf], testMode: true }));
+  check(init.ok && init.expectedCount === 1 && init.uploadEndpoint === endpoint && !JSON.stringify(init).includes(secret), "init response");
+  check(files.length === 2 && !files.some(file => file.text.includes(secret)), "private records omit secret");
+  const finish = { submissionId: init.submissionId, folderId, uploadedCount: 1 };
+  check((await submit(completeHandler, finish)).status === 503, "missing file blocks completion");
+  const upload = { action: "remote_filing_upload", submissionId: init.submissionId, uploadToken: init.uploadToken,
+    index: 0, name: pdf.name, mimeType: pdf.type, size: 3, contentBase64: "YWJj" };
+  for (const change of [{ index: 1 }, { submissionId: "other" }, { uploadToken: "wrong" }, { contentBase64: "YQ==" }, { name: "bad.exe" }])
+    check(!invoke({ ...upload, ...change }).ok, "upload rejects " + Object.keys(change)[0]);
+  check(invoke(upload).ok && invoke(upload).ok && files.length === 3, "one upload per index");
   const done = await submit(completeHandler, finish);
-  check(done.ok && done.message === REMOTE_FILING_CONFIRMATION, "remote confirmation");
-  check((await submit(completeHandler, finish)).ok && rows.length === 2 && rows[1].length === 10, "repeat completion avoids duplicate row");
-  check(mail.length === 4 && mail.every((m) => m.to[0] === "preview@example.test") &&
-    mail.some((m) => m.text === REMOTE_FILING_CONFIRMATION), "preview deliveries and exact remote email");
+  check(done.ok && done.message === REMOTE_FILING_CONFIRMATION && !invoke(upload).ok, "completion consumes token");
+  check((await submit(completeHandler, finish)).ok && rows.length === 2 && rows[1].length === 10, "idempotent completion");
+  check(mail.length === 4 && mail.every(m => m.to === testEmail && m.subject.startsWith("[TEST MODE] ")) &&
+    mail[3].body === REMOTE_FILING_CONFIRMATION, "test mode and exact confirmation");
+  check(!JSON.stringify([mail, rows[1]]).includes("1985-04-12") && !mail[2].body.includes("Ana Lopez"), "minimal notifications");
+  check(mail[1].body === CONTACT_CONFIRMATION && mail[0].body.split("\n").length === 3 &&
+    mail[2].body.split("\n").length === 3, "minimal staff notices and contact confirmation");
+  delete process.env.TEST_EMAIL_OVERRIDE;
+  globalThis.fetch = async (url, options) => Response.json(invoke(JSON.parse(options.body)));
+  const production = await submit(contactHandler, { ...goodContact.value, testMode: true, testEmailOverride: testEmail });
+  check(production.ok && mail[4].to === "ramirezlegacyconsulting@gmail.com" &&
+    mail[5].to === goodContact.value.email, "untrusted form fields cannot redirect mail");
 } finally {
   globalThis.fetch = originalFetch;
   process.env = originalEnv;
-  clearAccessTokenCache();
 }
 
 const referenced = new Set();

@@ -301,7 +301,7 @@ export function validateRemoteFiling(body) {
   const fields = {};
   const source = body || {};
   for (const [key, value] of Object.entries(source)) {
-    if (key !== "files" && key !== "_startedAt" && typeof value !== "string") {
+    if (key !== "files" && key !== "_startedAt" && !(key === "testMode" && typeof value === "boolean") && typeof value !== "string") {
       return fail({ form: "Invalid form data." });
     }
   }
@@ -481,23 +481,13 @@ export function validateRemoteComplete(body) {
   const submissionId = clean(source.submissionId);
   const folderId = clean(source.folderId);
   const folderUrl = clean(source.folderUrl);
-  const referredBy = clean(source.referredBy);
-  const taxpayerName = clean(source.taxpayerName);
-  const email = clean(source.email);
-  const phoneCell = normalizeUsPhone(source.phoneCell);
-  const filingStatus = clean(source.filingStatus);
   const uploadedCount = source.uploadedCount;
 
   if (!/^RF-\d{8}-[A-F0-9]{6}$/.test(submissionId)) fields.submissionId = "Submission reference is invalid.";
   if (!/^[A-Za-z0-9_-]{10,80}$/.test(folderId)) fields.folderId = "Folder reference is invalid.";
-  if (folderUrl !== "https://drive.google.com/drive/folders/" + folderId) {
+  if (source.folderUrl !== undefined && folderUrl !== "https://drive.google.com/drive/folders/" + folderId) {
     fields.folderUrl = "Folder link is invalid.";
   }
-  if (!TEXT_RE.test(referredBy) || referredBy.length > 120) fields.referredBy = "Referred by is required.";
-  if (!NAME_RE.test(taxpayerName)) fields.taxpayerName = "Taxpayer name is required.";
-  if (!isValidEmail(email)) fields.email = "Email is invalid.";
-  if (!phoneCell) fields.phoneCell = "Phone is invalid.";
-  if (!FILING_STATUSES.includes(filingStatus)) fields.filingStatus = "Filing status is invalid.";
   if (!Number.isInteger(uploadedCount) || uploadedCount < 0 || uploadedCount > MAX_FILES) {
     fields.uploadedCount = "Upload count is invalid.";
   }
@@ -507,13 +497,9 @@ export function validateRemoteComplete(body) {
     value: {
       submissionId,
       folderId,
-      folderUrl,
-      referredBy,
-      taxpayerName,
-      email,
-      phoneCell,
-      filingStatus,
       uploadedCount,
     },
   };
 }
+
+export const FALLBACK_MESSAGE = "Online submissions are being set up. Please call (786) 267-0673 or email ramirezlegacyconsulting@gmail.com.";

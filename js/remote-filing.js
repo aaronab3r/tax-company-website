@@ -1,4 +1,4 @@
-import { validateRemoteFiling } from "./validation.js";
+import { FALLBACK_MESSAGE, validateRemoteFiling } from "./validation.js";
 
 const form = document.querySelector("#remote-filing-form");
 if (form) {
@@ -32,17 +32,17 @@ if (form) {
         const initResponse = await postJson("/.netlify/functions/remote-filing-init", payload);
         pending = { ...initResponse, snapshot, selected, next: 0 };
       }
-      if (pending.uploads.length) {
-        for (let index = pending.next; index < pending.uploads.length; index += 1) {
-          const upload = pending.uploads[index];
-          const file = selected[upload.index];
-          if (!file || file.size !== upload.size) throw new Error("A selected document is missing. Please choose your files and try again.");
-          await uploadFile(upload, file, (fraction) => {
-            const overall = (index + fraction) / pending.uploads.length;
-            progress(overall, `Uploading ${upload.name}…`);
-          });
-          pending.next += 1;
-        }
+      if (pending.expectedCount !== selected.length) throw new Error(FALLBACK_MESSAGE);
+      for (let index = pending.next; index < selected.length; index++) {
+        const { name, contentType, size } = result.value.files[index];
+        progress(index / selected.length, `Uploading ${name}…`);
+        await postJson(pending.uploadEndpoint, {
+          action: "remote_filing_upload", submissionId: pending.submissionId,
+          uploadToken: pending.uploadToken, index, name, mimeType: contentType, size,
+          contentBase64: await readBase64(selected[index]),
+        }, "text/plain;charset=utf-8");
+        pending.next++;
+        progress(pending.next / selected.length, `Uploaded ${name}`);
       }
       progress(1, "Finishing your submission…");
       const complete = await postJson("/.netlify/functions/remote-filing-complete", {
@@ -50,13 +50,7 @@ if (form) {
         _startedAt: payload._startedAt,
         submissionId: pending.submissionId,
         folderId: pending.folderId,
-        folderUrl: pending.folderUrl,
-        referredBy: result.value.referredBy,
-        taxpayerName: result.value.taxpayerName,
-        email: result.value.email,
-        phoneCell: result.value.phoneCell,
-        filingStatus: result.value.filingStatus,
-        uploadedCount: pending.uploads.length,
+        uploadedCount: selected.length,
       });
       const message = document.querySelector("#filing-success-text");
       if (message) message.textContent = complete.message || message.textContent;
@@ -71,7 +65,7 @@ if (form) {
       if (error.expired) pending = null;
       progressWrap.hidden = true;
       if (error.fields) showErrors(form, error.fields);
-      else showFormError(form, error.message || "We could not submit your Remote Filing form. Please call us or try again.");
+      else showFormError(form, error.publicMessage || FALLBACK_MESSAGE);
       submitButton.disabled = false;
     }
   });
@@ -138,42 +132,31 @@ function collectPayload(form) {
   return data;
 }
 
-async function postJson(url, payload) {
+async function postJson(url, payload, contentType = "application/json") {
   const response = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": contentType },
     body: JSON.stringify(payload),
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok || !data.ok) {
-    const error = new Error(data.error || "We could not submit your Remote Filing form. Please call us or try again.");
-    error.fields = data.fields;
+  if (!response.ok || data.ok !== true) {
+    const error = new Error(FALLBACK_MESSAGE);
+    if (response.status === 400 || response.status === 429) {
+      error.fields = data.fields;
+      error.publicMessage = data.error;
+    }
+    error.expired = data.expired === true || response.headers.get("X-Upload-Expired") === "true";
     throw error;
   }
   return data;
 }
 
-function uploadFile(upload, file, onProgress) {
+function readBase64(file) {
   return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", upload.uploadUrl);
-    xhr.setRequestHeader("Content-Type", upload.contentType || "application/octet-stream");
-    const end = Math.max(0, file.size - 1);
-    xhr.setRequestHeader("Content-Range", `bytes 0-${end}/${file.size}`);
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0) onProgress(event.loaded / event.total);
-    };
-    xhr.onload = () => {
-      if (xhr.status === 200 || xhr.status === 201) return resolve();
-      const error = new Error(`We could not upload ${upload.name}. Your answers are still on this page. Please try again.`);
-      error.expired = xhr.status === 404 || xhr.status === 410;
-      reject(error);
-    };
-    xhr.timeout = 180000;
-    xhr.ontimeout = xhr.onabort = xhr.onerror = () => {
-      reject(new Error(`We could not upload ${upload.name}. Check your connection and try again.`));
-    };
-    xhr.send(file);
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onerror = reader.onabort = reject;
+    reader.readAsDataURL(file);
   });
 }
 

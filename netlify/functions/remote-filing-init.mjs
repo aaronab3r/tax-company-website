@@ -4,13 +4,7 @@ import {
   jsonResponse,
   validateRemoteFiling,
 } from "./_lib/security.mjs";
-import {
-  buildFolderName,
-  createDriveFolder,
-  createDriveResumableUploadUrl,
-  driveFolderUrl,
-  uploadDriveTextFile,
-} from "./_lib/google.mjs";
+import { callAppsScript, fallbackResponse } from "./_lib/apps-script.mjs";
 
 function line(label, value) {
   const text = value == null || value === "" ? "—" : String(value);
@@ -86,55 +80,19 @@ export default async function remoteFilingInit(request, context) {
       return jsonResponse(400, { ok: false, error: parsed.error, fields: parsed.fields });
     }
 
-    const parentId = process.env.GOOGLE_DRIVE_REMOTE_FILING_FOLDER_ID;
-    if (!parentId || !process.env.GOOGLE_SHEETS_ID) {
-      return jsonResponse(500, { ok: false, error: "Remote filing is not configured yet. Please call us." });
-    }
-
     const submissionId = createSubmissionId("RF");
     const submittedAt = new Date().toISOString();
-    const folderName = buildFolderName(parsed.value.taxpayerName, submissionId);
-    const folder = await createDriveFolder(parentId, folderName);
-    const summary = formatSubmissionSummary(parsed.value, submissionId, submittedAt);
-    const record = { submissionId, submittedAt, ...parsed.value };
-    await uploadDriveTextFile(folder.id, "submission-summary.txt", summary, "text/plain");
-    await uploadDriveTextFile(
-      folder.id,
-      "submission-data.json",
-      JSON.stringify(record, null, 2),
-      "application/json",
-    );
-
-    const origin = guarded.origin || "https://ramirezlegacyconsulting.com";
-    const uploads = await Promise.all(parsed.value.files.map(async (file) => {
-      const uploadUrl = await createDriveResumableUploadUrl({
-        folderId: folder.id,
-        filename: file.name,
-        mimeType: file.contentType,
-        fileSize: file.size,
-        origin,
-      });
-      return {
-        index: file.index,
-        name: file.name,
-        uploadUrl,
-        contentType: file.contentType,
-        size: file.size,
-      };
-    }));
-
+    const { folderId, uploadToken, uploadEndpoint } = await callAppsScript({
+      action: "remote_filing_init", submissionId, submittedAt,
+      summary: formatSubmissionSummary(parsed.value, submissionId, submittedAt),
+      ...parsed.value,
+    }, request);
+    if (!/^[A-Za-z0-9_-]{10,80}$/.test(folderId || "") || typeof uploadToken !== "string" ||
+        !uploadToken || uploadEndpoint !== process.env.APPS_SCRIPT_URL) return fallbackResponse();
     return jsonResponse(200, {
-      ok: true,
-      submissionId,
-      folderId: folder.id,
-      folderUrl: driveFolderUrl(folder.id),
-      uploads,
+      ok: true, submissionId, folderId, uploadEndpoint, uploadToken, expectedCount: parsed.value.files.length,
     });
   } catch {
-    console.error("remote filing init failed");
-    return jsonResponse(500, {
-      ok: false,
-      error: "We could not start your Remote Filing submission. Please call us or try again.",
-    });
+    return fallbackResponse();
   }
 }
