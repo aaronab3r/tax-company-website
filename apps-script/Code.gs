@@ -1,7 +1,6 @@
 // Deploy as ramirezlegacyconsulting@gmail.com. Execute as Me, access Anyone.
 const SHARED_SECRET = "__REPLACE_WITH_SHARED_SECRET__";
 const STAFF_EMAIL = "ramirezlegacyconsulting@gmail.com";
-const TEST_EMAIL = "aaronthegoat192@gmail.com";
 const ROOT_FOLDER_NAME = "Ramirez Legacy Consulting – Website Submissions";
 const REMOTE_FILING_SUBFOLDER_NAME = "Remote Filing Submissions";
 const SHEET_NAME = "Ramirez Legacy Consulting – Website Inquiries & Submissions";
@@ -20,7 +19,14 @@ function locked_(work) {
   }
 }
 
+function requireBusinessAccount_() {
+  if (Session.getEffectiveUser().getEmail() !== STAFF_EMAIL) {
+    throw new Error("Deploy and run this script under the business account.");
+  }
+}
+
 function setupStorage() {
+  requireBusinessAccount_();
   return locked_(() => {
     const props = PropertiesService.getScriptProperties();
     const ids = props.getProperties();
@@ -69,12 +75,11 @@ function authorized_(value) {
 
 function doPost(e) {
   try {
+    requireBusinessAccount_();
     const p = JSON.parse(e.postData.contents);
     if (p.action === "remote_filing_upload") return json_(upload_(p));
     if (!authorized_(p.sharedSecret)) return json_({ ok: false, error: "Unauthorized" });
     delete p.sharedSecret;
-    p.testMode = p.testMode === true || p.testEmailOverride === TEST_EMAIL;
-    delete p.testEmailOverride;
     const ids = ensureStorage_();
     switch (p.action) {
       case "contact": return json_(contact_(p, ids));
@@ -94,11 +99,10 @@ function append_(book, tab, values) {
 }
 
 function notify_(record, kind, link, confirmation) {
-  const prefix = record.testMode ? "[TEST MODE] " : "";
   const notice = "New " + kind + " received";
-  MailApp.sendEmail(record.testMode ? TEST_EMAIL : STAFF_EMAIL, prefix + notice,
+  MailApp.sendEmail(STAFF_EMAIL, notice,
     notice + "\nSubmission ID: " + record.submissionId + "\n" + link);
-  MailApp.sendEmail(record.testMode ? TEST_EMAIL : record.email, prefix + "Ramirez Legacy Consulting – Confirmation", confirmation);
+  MailApp.sendEmail(STAFF_EMAIL, "Ramirez Legacy Consulting – Confirmation", confirmation);
 }
 
 function contact_(p, ids) {
@@ -110,7 +114,7 @@ function contact_(p, ids) {
 
 function init_(p, ids) {
   const { action, summary, ...record } = p;
-  const { submissionId, taxpayerName, email, phoneCell, filingStatus, referredBy, testMode, files } = record;
+  const { submissionId, taxpayerName, email, phoneCell, filingStatus, referredBy, files } = record;
   if (!Array.isArray(files) || files.length > 10) throw new Error("Invalid files");
   const name = taxpayerName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "_");
   const folder = DriveApp.getFolderById(ids.REMOTE_FILING_FOLDER_ID)
@@ -122,7 +126,7 @@ function init_(p, ids) {
   const uploadToken = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, "");
   const session = {
     submissionId, folderId, folderUrl, expectedCount: files.length, expectedFiles: files,
-    taxpayerName, email, phoneCell, filingStatus, referredBy, testMode,
+    taxpayerName, email, phoneCell, filingStatus, referredBy,
     uploaded: {}, expires: Date.now() + 1800000,
   };
   const cache = CacheService.getScriptCache();
@@ -191,7 +195,6 @@ function complete_(p, ids) {
     s.logged = true;
     cache.put(token, JSON.stringify(s), Math.max(1, Math.ceil((s.expires - Date.now()) / 1000)));
   }
-  s.testMode = s.testMode || p.testMode;
   notify_(s, "Remote Filing submission", s.folderUrl, REMOTE_FILING_CONFIRMATION_TEXT);
   folder.createFile(marker, submissionId);
   cache.remove(token);

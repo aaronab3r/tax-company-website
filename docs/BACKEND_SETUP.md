@@ -13,9 +13,8 @@ Netlify Functions validate both forms, check the honeypot and timing, and limit 
 | --- | --- |
 | APPS_SCRIPT_URL | The exact deployed /exec URL |
 | APPS_SCRIPT_SHARED_SECRET | Same secret as in the private script |
-| TEST_EMAIL_OVERRIDE | Set to aaronthegoat192@gmail.com on previews. Leave unset in production. |
 
-Any nonempty override or the X-Test-Mode header set to true sends both messages only to aaronthegoat192@gmail.com with the [TEST MODE] prefix. Test mode still writes to Drive and Sheets. Use synthetic information. Test both forms, including a 10 MB file, and verify the restricted links, rows and inbox before going live.
+All notices and confirmation emails go only to ramirezlegacyconsulting@gmail.com. Visitors receive confirmation on screen. Use synthetic information. Test both forms, including a 10 MB file, and verify the restricted links, rows and inbox before going live.
 
 ## Remote Filing
 
