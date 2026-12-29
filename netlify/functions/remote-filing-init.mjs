@@ -86,7 +86,7 @@ export default async function remoteFilingInit(request, context) {
       action: "remote_filing_init", submissionId, submittedAt,
       summary: formatSubmissionSummary(parsed.value, submissionId, submittedAt),
       ...parsed.value,
-    }, request);
+    });
     if (!/^[A-Za-z0-9_-]{10,80}$/.test(folderId || "") || typeof uploadToken !== "string" ||
         !uploadToken || uploadEndpoint !== process.env.APPS_SCRIPT_URL) return fallbackResponse();
     return jsonResponse(200, {

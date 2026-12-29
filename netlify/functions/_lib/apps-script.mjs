@@ -13,9 +13,8 @@ export function isAppsScriptConfigured() {
   return Boolean(process.env.APPS_SCRIPT_URL?.trim() && secret?.trim() && secret !== "__REPLACE_WITH_SHARED_SECRET__");
 }
 
-export async function callAppsScript(payload, request) {
+export async function callAppsScript(payload) {
   if (!isAppsScriptConfigured()) throw new Error(FALLBACK_MESSAGE);
-  const testMode = Boolean(process.env.TEST_EMAIL_OVERRIDE) || request?.headers.get("X-Test-Mode") === "true";
   const response = await fetch(process.env.APPS_SCRIPT_URL, {
     method: "POST",
     redirect: "follow",
@@ -24,8 +23,6 @@ export async function callAppsScript(payload, request) {
     body: JSON.stringify({
       ...payload,
       sharedSecret: process.env.APPS_SCRIPT_SHARED_SECRET,
-      testMode,
-      testEmailOverride: testMode ? "aaronthegoat192@gmail.com" : undefined,
     }),
   });
   if (!response.ok) throw new Error(FALLBACK_MESSAGE);

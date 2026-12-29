@@ -54,7 +54,7 @@ function read(path) {
 
 function walk(dir, acc = []) {
   for (const name of readdirSync(dir)) {
-    if (["node_modules", ".git", ".netlify", ".build-spec"].includes(name)) continue;
+    if (["node_modules", ".git", ".netlify"].includes(name)) continue;
     const full = join(dir, name);
     const info = statSync(full);
     if (info.isDirectory()) walk(full, acc);
@@ -116,10 +116,8 @@ const navNeedles = [
 ];
 
 const footerNeedles = [
-  "Serving individuals and small businesses for more than 15 years. We make filing taxes clear, simple, and stress free, wherever you are.",
   "mailto:ramirezlegacyconsulting@gmail.com",
   "tel:+17862670673",
-  "Se habla español",
   ">Home</a>",
   ">About Us</a>",
   ">Services</a>",
@@ -135,7 +133,7 @@ const footerNeedles = [
   "ITIN Application & Renewal",
   "Notary Public Services",
   "Need Help With Your Taxes?",
-  "We will walk you through the process, whether you are filing for yourself or your business.",
+  "Bring your tax questions to a consultation.",
   "BOOK A CONSULTATION",
   "© Ramirez Legacy Consulting LLC. All rights reserved.",
   'href="/privacy"',
@@ -157,7 +155,13 @@ for (const [file, title] of Object.entries(pages)) {
   const nav = decode(raw.slice(navStart, navEnd));
   order(nav, navNeedles, `${file} header`);
   const footerStart = raw.indexOf("<footer");
-  order(decode(raw.slice(footerStart)), footerNeedles, `${file} footer`);
+  const footer = decode(raw.slice(footerStart, raw.indexOf("</footer>", footerStart)));
+  order(footer, footerNeedles, `${file} footer`);
+  const contactText = footer.match(/<div class="footer-contact">([\s\S]*?)<\/div>/)?.[1]
+    .replace(/<[^>]+>/g, "").trim().replace(/\s+/g, " ");
+  check(contactText === "ramirezlegacyconsulting@gmail.com (786) 267-0673", `${file} contact details only`);
+  check(!/Serving individuals|<address|\b\d+\s+(?:[\w.-]+\s+){1,6}(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|way|court|ct)\b/i.test(footer),
+    `${file} footer excludes service paragraph and street address`);
   check(raw.includes('target="_blank"'), `${file} opens schedule in a new tab`);
   check(raw.includes('rel="noopener noreferrer"'), `${file} uses noopener`);
   check(!raw.includes("[CONFIRM") && !text.includes("[CONFIRM"), `${file} has no CONFIRM placeholder`);
@@ -166,10 +170,16 @@ for (const [file, title] of Object.entries(pages)) {
 
 const home = decode(read("index.html"));
 check(home.includes("TAX SERVICES MADE SIMPLE") || home.includes("Tax Services Made Simple"), "home eyebrow");
-check(home.includes("Trusted Tax Experts with Over 15 Years of Experience"), "home heading");
+const hero = home.match(/<section class="hero">([\s\S]*?)<\/section>/)?.[1] || "";
+check(hero.includes("<h1>Your Trusted Tax Team</h1>"), "home heading");
+check(!/info-(band|grid|card)|Simple\. Reliable\. Experienced\./.test(home) &&
+  /<\/section>\s*<section class="section section-gray">\s*<div class="container">\s*<div class="section-head">\s*<h2>More Than Just Taxes/.test(home.slice(home.indexOf(hero) + hero.length)),
+  "services follow hero directly");
+const checklist = home.match(/<h2>Why People Choose Us<\/h2>\s*<ul class="check-list">([\s\S]*?)<\/ul>/)?.[1] || "";
+check((home.match(/15\+? years/gi) || []).length === 1, "one home experience claim");
 check(
   home.includes(
-    "Ramirez Legacy Consulting helps individuals and small businesses with tax preparation, bookkeeping, payroll, and business services, in person, by phone, by Zoom, or through remote filing. Se habla español.",
+    "Whether you are filing your first return or managing payroll for a growing business, we will help you get organized and answer your questions along the way.",
   ),
   "home subheading",
 );
@@ -184,10 +194,10 @@ for (const item of [
   "Personalized Attention",
   "Services for Individuals and Small Businesses",
   "Remote Filing Available",
-  "In Person, Phone, and Zoom Appointments",
-  "Se habla español",
+  "Help in English and Spanish",
+  "Appointments in Person, by Phone, or on Zoom",
 ]) {
-  check(home.includes(item), `why checklist ${item}`);
+  check(checklist.includes(item), `why checklist ${item}`);
 }
 check(home.includes("Ready to File Your Taxes?"), "home closing heading");
 check(home.includes("BOOK YOUR TAX APPOINTMENT TODAY"), "home closing button");
@@ -198,19 +208,19 @@ check(about.includes("ABOUT US"), "about banner");
 check(about.includes("A Trusted Partner for Individuals and Small Businesses"), "about subheading");
 check(
   about.includes(
-    "Ramirez Legacy Consulting is a client-focused tax preparation and bookkeeping firm dedicated to helping individuals and small businesses move forward with confidence. With over 15 years of experience, our mission is to provide accurate, personalized, and reliable financial solutions tailored to your unique needs.",
+    "We bring more than 15 years of experience to our work preparing tax returns and keeping accurate books for families and small business owners.",
   ),
   "about paragraph 1",
 );
 check(
   about.includes(
-    "With expertise in tax strategies, bookkeeping, and clear financial insight, we help clients make smarter business decisions. We believe in building long-term relationships based on trust, integrity, and exceptional service.",
+    "We start by asking what has changed since your last return. A new job, a growing family, or a first employee can change which records you need.",
   ),
   "about paragraph 2",
 );
 check(
   about.includes(
-    "Whether you need help with tax filing, bookkeeping support, or guidance for future financial planning, our team is here to help every step of the way. Let us handle the numbers, so you can focus on what matters most to you.",
+    "Together, we review the numbers and discuss how to plan for the year ahead.",
   ),
   "about paragraph 3",
 );
@@ -219,7 +229,7 @@ check(about.includes("Accuracy & Integrity"), "value 1 title");
 check(about.includes("Careful, honest work on every return, report, and recommendation."), "value 1 text");
 check(about.includes("Family First"), "value 2 title");
 check(
-  about.includes("We treat clients with patience and respect, and we explain things in plain language. Se habla español."),
+  about.includes("We treat clients with patience and respect, and we explain things in plain language."),
   "value 2 text",
 );
 check(
@@ -257,14 +267,14 @@ for (const [label, href] of serviceButtons) {
 check(services.includes('href="/contact">REQUEST GUIDANCE'), "guidance link leaves service unselected");
 check(services.includes("Individual tax preparation"), "personal includes");
 check(services.includes("QuickBooks setup support"), "bookkeeping includes");
-check(services.includes("Business tax ID"), "bookkeeping what to bring");
+check(services.includes("Business tax identification number"), "bookkeeping what to bring");
 check(services.includes("We do not promise an approval or a processing time."), "itin does not promise approval");
 check(services.includes("Not Sure Which Service You Need?"), "services closing");
 
 const bring = decode(read("what-to-bring.html"));
 check(bring.includes("What to Bring to Your Tax Appointment"), "what to bring heading");
 for (const item of [
-  "Photo ID for you and your spouse",
+  "Photo identification for you and your spouse",
   "Social Security cards for you, your spouse, and dependents",
   "W-2 forms from all employers",
   "1099-NEC or 1099-MISC for contract work",
@@ -273,7 +283,7 @@ for (const item of [
   "Hours worked and pay rates",
   "Chart of accounts, if available",
   "EIN letter",
-  "Contact us before your appointment and we will tell you exactly which documents to bring.",
+  "Let us know what you need notarized so we can confirm what to bring.",
 ]) {
   check(bring.includes(item), `what to bring item ${item}`);
 }
@@ -290,7 +300,6 @@ const faqBits = [
   "Can you help with both my personal and business taxes?",
   "Do you offer bookkeeping and payroll services outside tax season?",
   "Can I meet in person, by phone, or by Zoom?",
-  "Do you speak Spanish?",
   "How do I send my documents securely?",
   "What happens after I submit the Remote Filing form?",
   "Do you offer notary services?",
@@ -299,39 +308,38 @@ const faqBits = [
   "Yes. Bookkeeping and payroll are available year-round, not only during tax season, so your records stay ready before deadlines.",
   "After you submit the Remote Filing form, you will get a confirmation. We review your information and contact you within 1 to 2 business days. If documents are missing, we will let you know what we still need.",
   'href="/what-to-bring"',
-  "Se habla español.",
-  "In Person Meeting and Zoom / Phone Call Meeting",
+  "a choice of an in-person meeting, a Zoom call, or a phone call",
 ];
 for (const bit of faqBits) check(faq.includes(bit), `faq contains ${bit.slice(0, 48)}`);
-check((faq.match(/<details/g) || []).length === 12, "faq has 12 accordion items");
+check((faq.match(/<details/g) || []).length === 11, "faq has 11 accordion items");
 
 const remote = decode(read("remote-filing.html"));
-check(remote.includes("Please complete all the fields with your accurate information."), "remote intro");
+check(remote.includes("Please provide accurate information in each field that applies to you."), "remote intro");
 check(remote.includes("Complete the form."), "remote step 1");
 check(remote.includes("Upload your documents."), "remote step 2");
-check(remote.includes("We contact you."), "remote step 3");
+check(remote.includes("We will contact you."), "remote step 3");
 check(remote.includes("Referred By"), "referred by");
-check(remote.includes("Tax Payer Name"), "taxpayer name");
-check(remote.includes("Last 4 numbers of SSN"), "ssn label");
-check(remote.includes("Spouse Last 4 numbers of SSN"), "spouse ssn label");
-check(remote.includes("Phone (CELL)"), "cell phone label");
-check(remote.includes("Phone (WORK)"), "work phone label");
-check(remote.includes('Do you have Insurance thru the market place "ObamaCare"? If yes Form 1095A is Required.'), "marketplace question");
-check(remote.includes("Are you/spouse delinquent on child support, student loans, IRS, or any other federal loans?"), "delinquent question");
-check(remote.includes("List youngest first."), "dependents note");
+check(remote.includes("Taxpayer Name"), "taxpayer name");
+check(remote.includes("Last four digits of your Social Security number"), "ssn label");
+check(remote.includes("Last four digits of your spouse’s Social Security number"), "spouse ssn label");
+check(remote.includes("Mobile Phone"), "cell phone label");
+check(remote.includes("Work Phone"), "work phone label");
+check(remote.includes('Do you have health insurance through the Marketplace ("ObamaCare")? If so, please provide Form 1095-A.'), "marketplace question");
+check(remote.includes("Are you or your spouse behind on child support, student loan payments, taxes owed to the IRS, or other federal loan payments?"), "delinquent question");
+check(remote.includes("List your dependents from youngest to oldest."), "dependents note");
 check(remote.includes("Name of the first dependent (First, Middle Initial, Last)"), "dependent 1");
 check(remote.includes("Name of the second dependent (First, Middle Initial, Last)"), "dependent 2");
 check(remote.includes("Name of the third dependent (First, Middle Initial, Last)"), "dependent 3");
-check(remote.includes("Last 4 numbers of dependent's SSN"), "dependent ssn");
-check(remote.includes("Months lived in your home?"), "months label");
+check(remote.includes("Last four digits of the dependent's Social Security number"), "dependent ssn");
+check(remote.includes("How many months did this dependent live in your home?"), "months label");
 check(
   remote.includes(
-    "If applies, do you have Form 8332 or similar statement to release claim to exemption for the child by the custodial parent?",
+    "If applicable, do you have Form 8332 or a similar statement from the custodial parent releasing the claim to the child’s exemption?",
   ),
   "form 8332",
 );
 check(remote.includes("Provider's Name"), "provider name");
-check(remote.includes("Provider's SSN/EIN"), "provider tax id");
+check(remote.includes("Provider's SSN or EIN"), "provider tax id");
 check(remote.includes("Provider's Address"), "provider address");
 check(remote.includes("Amount Paid to Provider"), "amount paid");
 check(remote.includes("Would you like your refund deposited into your bank account?"), "refund question");
@@ -361,7 +369,7 @@ check(
 
 const contact = decode(read("contact.html"));
 check(contact.includes("Get in Touch"), "contact heading");
-check(contact.includes("Please fill out the form and we will contact you."), "contact intro");
+check(contact.includes("Tell us how we can help, and we will follow up with you."), "contact intro");
 check(contact.includes("Schedule an Appointment"), "contact schedule button");
 check(contact.includes(">GET IN TOUCH<"), "contact submit");
 check(contact.includes(CONTACT_CONFIRMATION), "contact confirmation");
@@ -373,10 +381,30 @@ check(read("js/contact.js").includes("serviceType"), "contact prefill uses servi
 for (const file of ["privacy.html", "terms.html"]) {
   const page = decode(read(file));
   check(page.includes("DRAFT"), `${file} is marked draft`);
-  check(page.includes("Aaron and Andrea"), `${file} names the reviewers`);
+  const banner = page.match(/<p class="draft-banner">([\s\S]*?)<\/p>/)?.[1] || "";
+  check(banner.includes("DRAFT") && banner.includes("Aaron and Andrea") && !banner.includes("@"),
+    `${file} has a draft review banner without email addresses`);
 }
 
-const scannedFiles = walk(root).filter((file) => file !== fileURLToPath(import.meta.url));
+const repositoryFiles = walk(root);
+const blockedAccounts = [
+  "aaron" + "aber3@gmail.com",
+  "aaron" + "thegoat192@gmail.com",
+  "andrea" + "ramirez1403",
+];
+for (const file of repositoryFiles) {
+  const contents = readFileSync(file, "utf8").toLowerCase();
+  check(!blockedAccounts.some(account => contents.includes(account)), `${relative(root, file)} excludes personal accounts`);
+  if (/\.html?$/i.test(file)) {
+    const html = decode(contents);
+    check(!/se\s+habla\s+español|\bthru\b/i.test(html), `${file} uses approved wording`);
+    const mentions = html.match(/spanish|español|bilingual/gi) || [];
+    check(mentions.length === Number(file === join(root, "index.html")), `${file} language mentions`);
+    check((html.match(/15\+? years/g) || []).length <= 2, `${file} limits experience claims`);
+  }
+}
+
+const scannedFiles = repositoryFiles.filter((file) => file !== fileURLToPath(import.meta.url));
 const banned = [
   /\[CONFIRM/,
   /\[AARON/,
@@ -442,10 +470,10 @@ check(pkg.type === "module", "package type module");
 check(pkg.scripts && pkg.scripts.test === "node scripts/verify-site.mjs", "test script");
 check(!pkg.dependencies?.nodemailer, "no SMTP dependency");
 const docs = read("docs/BACKEND_SETUP.md");
-for (const name of ["APPS_SCRIPT_URL", "APPS_SCRIPT_SHARED_SECRET", "TEST_EMAIL_OVERRIDE"]) {
+for (const name of ["APPS_SCRIPT_URL", "APPS_SCRIPT_SHARED_SECRET"]) {
   check(docs.includes(name), "docs name " + name);
 }
-check(docs.includes("[TEST MODE]"), "docs explain test prefix");
+check(docs.includes("ramirezlegacyconsulting@gmail.com"), "docs identify the business account");
 check(docs.includes(REMOTE_FILING_CONFIRMATION), "docs include confirmation sentence");
 
 for (const file of scannedFiles) {
@@ -671,7 +699,7 @@ for (const file of ["contact.html", "remote-filing.html"]) {
   const html = read(file);
   check(/<form [^>]*method="post"/.test(html) && /type="submit" disabled/.test(html), file + " safe before scripts load");
 }
-order(remote, ["Provider's Name", "Provider's SSN/EIN", "Provider's Address", "Amount Paid to Provider"], "childcare fields");
+order(remote, ["Provider's Name", "Provider's SSN or EIN", "Provider's Address", "Amount Paid to Provider"], "childcare fields");
 check(!validateContact({ ...goodContact.value, notes: {} }).ok, "notes must be text");
 check(!validateContact({ ...goodContact.value, email: "bad..email@example.com" }).ok, "invalid email dots");
 check(!normalizeUsPhone("abc7862670673"), "phone rejects letters");
@@ -691,7 +719,7 @@ check(!validateRemoteComplete({ ...complete.value, folderUrl: complete.value.fol
 const originalFetch = globalThis.fetch;
 const originalEnv = process.env;
 const endpoint = "https://script.google.com/macros/s/example/exec";
-const testEmail = "aaronthegoat192@gmail.com";
+const staffEmail = "ramirezlegacyconsulting@gmail.com";
 const folderId = complete.value.folderId;
 const rows = [], mail = [], files = [];
 const cache = new Map();
@@ -714,6 +742,7 @@ const folder = {
   },
 };
 const sandbox = {
+  Session: { getEffectiveUser: () => ({ getEmail: () => staffEmail }) },
   ContentService: { MimeType: { JSON: "json" }, createTextOutput: text => ({ setMimeType: () => JSON.parse(text) }) },
   PropertiesService: { getScriptProperties: () => ({ getProperties: () => ({
     ROOT_FOLDER_ID: "root", REMOTE_FILING_FOLDER_ID: "parent", SPREADSHEET_ID: "book",
@@ -734,11 +763,18 @@ const sandbox = {
 };
 const source = read("apps-script/Code.gs");
 for (const needle of ["function setupStorage", "function doPost", "contact", "remote_filing_init",
-  "remote_filing_upload", "remote_filing_complete", REMOTE_FILING_CONFIRMATION, testEmail,
+  "remote_filing_upload", "remote_filing_complete", REMOTE_FILING_CONFIRMATION, staffEmail,
   'const SHARED_SECRET = "__REPLACE_WITH_SHARED_SECRET__";']) check(source.includes(needle), "Apps Script " + needle);
 const secret = crypto.randomUUID();
 const run = code => vm.runInNewContext(code + "\ndoPost", { ...sandbox });
-const post = run(source.replace("__REPLACE_WITH_SHARED_SECRET__", secret));
+const configuredSource = source.replace("__REPLACE_WITH_SHARED_SECRET__", secret);
+const wrongAccount = vm.runInNewContext(configuredSource + "\ndoPost", {
+  ...sandbox, Session: { getEffectiveUser: () => ({ getEmail: () => "other@example.com" }) },
+});
+check(!wrongAccount({ postData: { contents: JSON.stringify({
+  ...goodContact.value, action: "contact", sharedSecret: secret,
+}) } }).ok && !rows.length && !mail.length, "wrong deployment account cannot store or email submissions");
+const post = run(configuredSource);
 const invoke = payload => post({ postData: { contents: JSON.stringify(payload) } });
 check(!run(source)({ postData: { contents: JSON.stringify({ action: "contact", sharedSecret: "__REPLACE_WITH_SHARED_SECRET__" }) } }).ok, "placeholder blocked");
 check(!invoke({ action: "contact", sharedSecret: "wrong" }).ok && !rows.length, "invalid secret blocked");
@@ -786,13 +822,12 @@ try {
   globalThis.fetch = async (url, options) => {
     const payload = JSON.parse(options.body);
     check(url === endpoint && options.redirect === "follow" && payload.sharedSecret === secret, "authenticated forwarding");
-    check(payload.testMode && payload.testEmailOverride === testEmail, "test routing");
+    check(!("testMode" in payload) && !("testEmailOverride" in payload), "no routing overrides forwarded");
     return Response.json(invoke(payload));
   };
   const inquiry = await submit(contactHandler, goodContact.value, { "X-Test-Mode": "true" });
   check(inquiry.ok && rows[0].length === 8, "contact delivery");
-  process.env.TEST_EMAIL_OVERRIDE = "any";
-  const init = await submit(initHandler, validRemote({ files: [pdf], testMode: true }));
+  const init = await submit(initHandler, validRemote({ files: [pdf], testMode: "true" }));
   check(init.ok && init.expectedCount === 1 && init.uploadEndpoint === endpoint && !JSON.stringify(init).includes(secret), "init response");
   check(files.length === 2 && !files.some(file => file.text.includes(secret)), "private records omit secret");
   const finish = { submissionId: init.submissionId, folderId, uploadedCount: 1 };
@@ -805,16 +840,16 @@ try {
   const done = await submit(completeHandler, finish);
   check(done.ok && done.message === REMOTE_FILING_CONFIRMATION && !invoke(upload).ok, "completion consumes token");
   check((await submit(completeHandler, finish)).ok && rows.length === 2 && rows[1].length === 10, "idempotent completion");
-  check(mail.length === 4 && mail.every(m => m.to === testEmail && m.subject.startsWith("[TEST MODE] ")) &&
-    mail[3].body === REMOTE_FILING_CONFIRMATION, "test mode and exact confirmation");
+  check(mail.length === 4 && mail.every(m => m.to === staffEmail) &&
+    mail[3].body === REMOTE_FILING_CONFIRMATION, "business-only delivery and exact confirmation");
   check(!JSON.stringify([mail, rows[1]]).includes("1985-04-12") && !mail[2].body.includes("Ana Lopez"), "minimal notifications");
   check(mail[1].body === CONTACT_CONFIRMATION && mail[0].body.split("\n").length === 3 &&
     mail[2].body.split("\n").length === 3, "minimal staff notices and contact confirmation");
-  delete process.env.TEST_EMAIL_OVERRIDE;
-  globalThis.fetch = async (url, options) => Response.json(invoke(JSON.parse(options.body)));
-  const production = await submit(contactHandler, { ...goodContact.value, testMode: true, testEmailOverride: testEmail });
-  check(production.ok && mail[4].to === "ramirezlegacyconsulting@gmail.com" &&
-    mail[5].to === goodContact.value.email, "untrusted form fields cannot redirect mail");
+  const production = await submit(contactHandler, {
+    ...goodContact.value, testMode: true, testEmailOverride: "other@example.com",
+  });
+  check(production.ok && mail.length === 6 && mail.every(m => m.to === staffEmail),
+    "untrusted form fields cannot redirect mail");
 } finally {
   globalThis.fetch = originalFetch;
   process.env = originalEnv;

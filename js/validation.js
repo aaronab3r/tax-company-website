@@ -301,7 +301,7 @@ export function validateRemoteFiling(body) {
   const fields = {};
   const source = body || {};
   for (const [key, value] of Object.entries(source)) {
-    if (key !== "files" && key !== "_startedAt" && !(key === "testMode" && typeof value === "boolean") && typeof value !== "string") {
+    if (key !== "files" && key !== "_startedAt" && typeof value !== "string") {
       return fail({ form: "Invalid form data." });
     }
   }

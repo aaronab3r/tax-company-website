@@ -12,7 +12,7 @@ export default async function remoteFilingComplete(request, context) {
     }
 
     const { submissionId, folderId, uploadedCount } = parsed.value;
-    await callAppsScript({ action: "remote_filing_complete", submissionId, folderId, uploadedCount }, request);
+    await callAppsScript({ action: "remote_filing_complete", submissionId, folderId, uploadedCount });
     return jsonResponse(200, { ok: true, submissionId, message: REMOTE_FILING_CONFIRMATION });
   } catch (error) {
     return fallbackResponse(error);

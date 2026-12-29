@@ -17,7 +17,7 @@ export default async function contact(request, context) {
     }
 
     const submissionId = createSubmissionId("GT");
-    await callAppsScript({ action: "contact", submissionId, ...parsed.value }, request);
+    await callAppsScript({ action: "contact", submissionId, ...parsed.value });
     return jsonResponse(200, { ok: true, submissionId, message: CONTACT_CONFIRMATION });
   } catch {
     return fallbackResponse();

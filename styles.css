@@ -353,43 +353,12 @@ p {
   margin-top: 1.5rem;
 }
 
-.info-band {
-  margin-top: -52px;
-  position: relative;
-  z-index: 2;
-  padding-bottom: 1rem;
-}
-
-.info-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
-}
-
-.info-card,
 .service-card,
 .value-card,
 .bring-card,
 .form-card {
   background: var(--white);
   box-shadow: var(--shadow);
-}
-
-.info-card {
-  padding: 1.35rem 1.3rem 1.2rem;
-  border-top: 3px solid var(--gold);
-}
-
-.info-card h2 {
-  font-family: var(--font-sans);
-  font-size: 1.05rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  margin-bottom: 0.35rem;
-}
-
-.info-card a {
-  font-weight: 700;
 }
 
 .section {
@@ -553,6 +522,11 @@ p {
 .cta-inner {
   position: relative;
   z-index: 1;
+}
+
+.cta-actions {
+  justify-content: center;
+  align-items: center;
 }
 
 .cta-band h2 {
@@ -1122,7 +1096,6 @@ fieldset {
   }
 
   .card-grid,
-  .info-grid,
   .value-grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -1150,7 +1123,6 @@ fieldset {
   }
 
   .card-grid,
-  .info-grid,
   .value-grid,
   .check-grid,
   .steps,
@@ -1168,6 +1140,15 @@ fieldset {
 
   .hero-inner {
     padding: 3rem 0 5rem;
+  }
+
+  .cta-band .container {
+    width: 100%;
+  }
+
+  .cta-actions .btn {
+    width: min(100%, 24rem);
+    text-wrap: balance;
   }
 
   .cta-band::after {
