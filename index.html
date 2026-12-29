@@ -1,191 +1,151 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ramirez Legacy Consulting LLC</title>
-  <link rel="stylesheet" href="styles.css" />
-  <script src="https://kit.fontawesome.com/0dcd3ed8d6.js" crossorigin="anonymous"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ramirez Legacy Consulting LLC | Tax Preparation & Bookkeeping</title>
+  <meta name="description" content="Tax preparation, bookkeeping, payroll, and business services for individuals and small businesses. Se habla español." />
+  <meta name="theme-color" content="#0F2544" />
+  <link rel="canonical" href="https://ramirezlegacyconsulting.com/" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/images/favicon-48x48.png" />
+  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="stylesheet" href="/styles.css" />
 </head>
-<body>
-  <!-- Sticky Navigation -->
-  <header>
-    <div class="container">
-      <nav>
-        <img src="images/RLC LOGO.png" class="logo" alt="Ramirez Legacy Consulting Logo" />
-        <ul id="sidemenu">
-          <li><a href="#header">Home</a></li>
-          <li><a href="#about">About Us</a></li>
-          <li><a href="#services">Services</a></li>
-          <li><a href="WhatToBring.html">What To Bring</a></li>
-          <li><a href="#contact">Contact Us</a></li>
-          <li><a href="https://calendly.com/ramirezlegacyconsulting" class="portal-btn">Book Appointment</a></li>
-        </ul>
-        <i id="menu-button" class="fa-solid fa-bars" onclick="openmenu()"></i>
-      </nav>
-    </div>
-  </header>
-
-  <!-- Main Hero Banner -->
-  <div id="header"></div>
-
-  <!-- About Section -->
-  <div id="about">
-    <div class="container">
-      <div class="row">
-        <div class="about-col-1">
-          <img src="images/aboutus.png" alt="About Us" />
-        </div>
-        <div class="about-col-2">
-          <div class="about-box">
-            <h1 class="sub-title">About Us</h1>
-            <p>
-              We are a client-focused tax preparation and bookkeeping firm dedicated to helping individuals and small
-              businesses navigate their financial journeys with confidence. Our mission is to provide accurate,
-              personalized, and reliable financial solutions tailored to meet your unique needs.
-            </p>
-            <br />
-            <p>
-              With expertise in optimizing tax strategies, managing bookkeeping processes, and delivering actionable
-              financial insights, we aim to empower clients and support smarter business decisions. We believe in building
-              strong relationships, fostering clear communication, and prioritizing your financial success.
-            </p>
-            <br />
-            <p>
-              Whether you’re seeking assistance with tax filing, bookkeeping support, or guidance for future financial
-              planning, we are here to help you every step of the way. Let us handle the numbers, so you can focus on what
-              matters most to you.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Services Section -->
-  <div id="services">
-    <div class="container">
-      <h1 class="sub-title">Services</h1>
-      <div class="services-list">
-        <div>
-          <i class="fa-solid fa-file-invoice"></i>
-          <h2>Tax Preparation</h2>
-          <ul>
-            <li>Individual Tax Preparation</li>
-            <li>Corporations</li>
-            <li>Partnerships</li>
-            <li>Any State Tax Return</li>
+<body data-page="home">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="/" aria-label="Ramirez Legacy Consulting, home">
+      <img src="/images/rlc-logo-transparent.png" alt="Ramirez Legacy Consulting" />
+    </a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
+      <span></span><span></span><span></span>
+    </button>
+    <nav id="site-nav" class="site-nav" aria-label="Main">
+      <ul class="nav-list">
+        <li><a href="/" data-nav="home">Home</a></li>
+        <li><a href="/about" data-nav="about">About Us</a></li>
+        <li class="has-sub">
+          <a href="/services" data-nav="services" aria-haspopup="true" aria-expanded="false">Services</a>
+          <ul class="submenu">
+            <li><a href="/services#personal-tax">Personal Tax Preparation</a></li>
+            <li><a href="/services#corporate-tax">Corporate Tax Preparation</a></li>
+            <li><a href="/services#accounting-bookkeeping">Accounting &amp; Bookkeeping</a></li>
+            <li><a href="/what-to-bring">What to Bring</a></li>
+            <li><a href="/services#business-planning">Business Planning &amp; Setup</a></li>
+            <li><a href="/services#payroll-services">Payroll Services</a></li>
+            <li><a href="/remote-filing">Remote Filing</a></li>
+            <li><a href="/services#itin-services">ITIN Application &amp; Renewal</a></li>
+            <li><a href="/services#notary-services">Notary Public Services</a></li>
           </ul>
-        </div>
-        <div>
-          <i class="fa-solid fa-house-chimney"></i>
-          <h2>Small Business Services</h2>
-          <ul>
-            <li>Incorporation and Registration</li>
-            <li>Accounting & Bookkeeping</li>
-            <li>Payroll & 1099 Solutions</li>
-            <li>Business Planning</li>
-          </ul>
-        </div>
-        <div>
-          <i class="fa-solid fa-calendar-days"></i>
-          <h2>Payroll Services</h2>
-          <ul>
-            <li>Full-service payroll management</li>
-            <li>Tax filings and compliance</li>
-            <li>Direct deposit setup</li>
-            <li>Employee W-2/1099 preparation</li>
-          </ul>
-        </div>
-      </div>
-      <div style="text-align: center; margin-top: 50px;">
-        <a href="https://calendly.com/ramirezlegacyconsulting" class="btn btn-primary">Schedule an Appointment</a>
-      </div>
+        </li>
+        <li><a href="/what-to-bring" data-nav="what-to-bring">What to Bring</a></li>
+        <li><a href="/remote-filing" data-nav="remote-filing">Remote Filing</a></li>
+        <li><a href="/faq" data-nav="faq">FAQ</a></li>
+        <li><a href="/contact" data-nav="contact">Contact</a></li>
+      </ul>
+      <a class="btn btn-gold btn-schedule" href="https://calendly.com/ramirezlegacyconsulting" target="_blank" rel="noopener noreferrer">SCHEDULE</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section class="hero">
+  <div class="container hero-inner">
+    <p class="eyebrow">Tax Services Made Simple</p>
+    <h1>Trusted Tax Experts with Over 15 Years of Experience</h1>
+    <p class="lede">Ramirez Legacy Consulting helps individuals and small businesses with tax preparation, bookkeeping, payroll, and business services, in person, by phone, by Zoom, or through remote filing. Se habla español.</p>
+    <div class="hero-actions">
+      <a class="btn btn-gold" href="https://calendly.com/ramirezlegacyconsulting" target="_blank" rel="noopener noreferrer">SCHEDULE AN APPOINTMENT</a>
+      <a class="btn btn-outline" href="/remote-filing">START REMOTE FILING</a>
     </div>
   </div>
-
-  <!-- Contact Section -->
-  <div id="contact">
-    <div class="container">
-      <div class="row">
-        <div class="contact-left">
-          <h1 class="sub-title">Contact Us</h1>
-          <p>
-            <i class="fa-solid fa-envelope"></i>
-            <a href="mailto:ramirezlegacyconsulting@gmail.com">
-              ramirezlegacyconsulting@gmail.com
-            </a>
-          </p>
-          <p>
-            <i class="fa-solid fa-square-phone"></i>
-            <a href="tel:+17862670673">
-              (786) 267-0673
-            </a>
-          </p>
-        </div>
-        <div class="contact-right">
-          <form name="submit-to-google-sheet">
-            <input type="text" name="Name" placeholder="Full Name" required />
-            <input type="email" name="Email" placeholder="Email Address" required />
-            <input type="tel" name="Phone" placeholder="Phone" required />
-            <textarea name="Message" rows="6" placeholder="Message"></textarea>
-            <button type="submit" class="btn btn-primary">Submit</button>
-          </form>
-          <span id="msg"></span>
-        </div>
-      </div>
+</section>
+<div class="info-band">
+  <div class="container info-grid">
+    <article class="info-card">
+      <span class="icon-bubble" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5h2.2l1.3 3.2-1.8 1.1a12 12 0 0 0 5.5 5.5l1.1-1.8 3.2 1.3V15a2 2 0 0 1-2.2 2A15.5 15.5 0 0 1 6 7.7 2 2 0 0 1 8 3.5z"/></svg></span>
+      <h2>Contact Us</h2>
+      <p><a href="tel:+17862670673">(786) 267-0673</a></p>
+      <p><a href="mailto:ramirezlegacyconsulting@gmail.com">ramirezlegacyconsulting@gmail.com</a></p>
+    </article>
+    <article class="info-card">
+      <span class="icon-bubble" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 19 6.5v5.2c0 4.2-2.8 7.2-7 8.8-4.2-1.6-7-4.6-7-8.8V6.5z"/></svg></span>
+      <h2>Simple. Reliable. Experienced.</h2>
+      <p>Clear next steps for personal returns, business returns, books, and payroll.</p>
+    </article>
+    <article class="info-card">
+      <span class="icon-bubble" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="2.4"/><circle cx="16" cy="10" r="2"/><path d="M4.8 18.5c.8-2.4 2.6-3.6 4.2-3.6s3.4 1.2 4.2 3.6M13.2 14.8c1.3-.5 2.6-.4 3.8.6 1 .8 1.6 2 1.9 3.1"/></svg></span>
+      <h2>Se habla español</h2>
+      <p>15+ years of experience helping individuals and small businesses.</p>
+    </article>
+  </div>
+</div>
+<section class="section section-gray">
+  <div class="container">
+    <div class="section-head">
+      <h2>More Than Just Taxes</h2>
+      <p class="subhead">We Are Your Partners in Financial Clarity</p>
+    </div>
+    <div class="card-grid">
+      <article class="service-card"><span class="icon-bubble" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.2 19.2c1.4-3 3.7-4.5 6.8-4.5s5.4 1.5 6.8 4.5"/></svg></span><h3>Personal Tax Preparation</h3><p>Accurate personal returns, with clear guidance on what to bring.</p><a class="more" href="/services#personal-tax">Learn More</a></article>
+<article class="service-card"><span class="icon-bubble" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M6 20V5h8v15"/><path d="M14 20v-8h4v8"/><path d="M9 8h2M9 12h2M9 16h2"/></svg></span><h3>Corporate Tax Preparation</h3><p>Business tax support for corporations, partnerships, and small companies.</p><a class="more" href="/services#corporate-tax">Learn More</a></article>
+<article class="service-card"><span class="icon-bubble" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H12v16H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M19 5.5A2.5 2.5 0 0 0 16.5 3H12v16h4.5A2.5 2.5 0 0 1 19 21.5z"/></svg></span><h3>Accounting &amp; Bookkeeping</h3><p>Monthly books, reports, and year-end summaries that keep your records ready.</p><a class="more" href="/services#accounting-bookkeeping">Learn More</a></article>
+<article class="service-card"><span class="icon-bubble" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h7"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span><h3>Business Planning &amp; Setup</h3><p>Formation, registration, and setup guidance for a new or growing business.</p><a class="more" href="/services#business-planning">Learn More</a></article>
+<article class="service-card"><span class="icon-bubble" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3.5V7M16 3.5V7M4 10h16"/></svg></span><h3>Payroll Services</h3><p>Payroll processing, filings, direct deposit, and year-end W-2 and 1099 forms.</p><a class="more" href="/services#payroll-services">Learn More</a></article>
+<article class="service-card"><span class="icon-bubble" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V6"/><path d="M8 9.5 12 5.5l4 4"/><path d="M5 19h14"/></svg></span><h3>Remote Filing</h3><p>Send your information and documents through a secure form, then we contact you.</p><a class="more" href="/services#remote-filing">Learn More</a></article>
+<article class="service-card"><span class="icon-bubble" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="9" cy="12" r="2"/><path d="M13 11h5M13 14h3.5"/></svg></span><h3>ITIN Application &amp; Renewal</h3><p>Help with ITIN application and renewal paperwork and the documents to gather.</p><a class="more" href="/services#itin-services">Learn More</a></article>
+<article class="service-card"><span class="icon-bubble" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="11" r="5"/><path d="M9 20h6M12 16v4"/></svg></span><h3>Notary Public Services</h3><p>Notary public services by appointment through our form or calendar.</p><a class="more" href="/services#notary-services">Learn More</a></article>
     </div>
   </div>
-
-  <!-- Footer -->
-  <div class="copyright">
-    <p>
-      <i class="fa-regular fa-copyright"></i> Ramirez Legacy Consulting LLC. All rights reserved.
-    </p>
+</section>
+<section class="section">
+  <div class="container split">
+    <div class="photo-frame">
+      <img src="/images/photos/why-choose-us.jpg" alt="Advisor meeting with a client in an office" />
+    </div>
+    <div>
+      <h2>Why People Choose Us</h2>
+      <ul class="check-list"><li><span class="check" aria-hidden="true"></span><span>15+ Years of Experience</span></li><li><span class="check" aria-hidden="true"></span><span>Personalized Attention</span></li><li><span class="check" aria-hidden="true"></span><span>Services for Individuals and Small Businesses</span></li><li><span class="check" aria-hidden="true"></span><span>Remote Filing Available</span></li><li><span class="check" aria-hidden="true"></span><span>In Person, Phone, and Zoom Appointments</span></li><li><span class="check" aria-hidden="true"></span><span>Se habla español</span></li></ul>
+    </div>
   </div>
-
-  <!-- JavaScript -->
-  <script>
-    function openmenu() {
-      var menu = document.getElementById("sidemenu");
-      menu.style.right = "0";
-      // Create and insert an overlay div that covers the rest of the screen
-      var overlay = document.createElement("div");
-      overlay.id = "overlay";
-      // Styling for the overlay is defined in CSS (#overlay)
-      overlay.addEventListener("click", closemenu);
-      document.body.appendChild(overlay);
-    }
-
-    function closemenu() {
-      var menu = document.getElementById("sidemenu");
-      menu.style.right = "-250px";
-      // Remove the overlay if it exists
-      var overlay = document.getElementById("overlay");
-      if (overlay) {
-        overlay.parentNode.removeChild(overlay);
-      }
-    }
-
-    // Contact form submission script
-    const scriptURL = 'https://script.google.com/macros/s/AKfycbwz5iAekoRik1FeY1icAuz-DBlH5xglSS_nN_T0L9t1WJZ-RrK0bmkS_L64-Pxr_9dP8A/exec';
-    const form = document.forms['submit-to-google-sheet'];
-    const msg = document.getElementById("msg");
-
-    form.addEventListener('submit', e => {
-      e.preventDefault();
-      fetch(scriptURL, { method: 'POST', body: new FormData(form) })
-        .then(response => {
-          msg.style.color = "black";
-          msg.innerHTML = "Message sent successfully!";
-          setTimeout(() => {
-            msg.innerHTML = "";
-          }, 5000);
-          form.reset();
-        })
-        .catch(error => console.error('Error!', error.message));
-    });
-  </script>
+</section>
+<section class="cta-band"><div class="container cta-inner"><h2>Ready to File Your Taxes?</h2><p>Schedule an appointment or start remote filing. We will walk you through the next step, whether you are filing for yourself or your business.</p><div class="cta-actions"><a class="btn btn-gold" href="https://calendly.com/ramirezlegacyconsulting" target="_blank" rel="noopener noreferrer">BOOK YOUR TAX APPOINTMENT TODAY</a><a class="btn btn-outline" href="/remote-filing">START REMOTE FILING</a></div></div></section>
+</main>
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div class="footer-contact">
+      <img class="footer-logo" src="/images/rlc-logo-transparent.png" alt="Ramirez Legacy Consulting" />
+      <p>Serving individuals and small businesses for more than 15 years. We make filing taxes clear, simple, and stress free, wherever you are.</p>
+      <p><a href="mailto:ramirezlegacyconsulting@gmail.com">ramirezlegacyconsulting@gmail.com</a></p>
+      <p><a href="tel:+17862670673">(786) 267-0673</a></p>
+      <p>Se habla español</p>
+    </div>
+    <div>
+      <h2>Quick Links</h2>
+      <ul><li><a href="/">Home</a></li><li><a href="/about">About Us</a></li><li><a href="/services">Services</a></li><li><a href="/what-to-bring">What to Bring</a></li><li><a href="/remote-filing">Remote Filing</a></li><li><a href="/faq">FAQ</a></li><li><a href="/contact">Contact</a></li></ul>
+    </div>
+    <div>
+      <h2>Our Services</h2>
+      <ul><li><a href="/services#personal-tax">Personal Tax Preparation</a></li><li><a href="/services#corporate-tax">Corporate Tax Preparation</a></li><li><a href="/services#accounting-bookkeeping">Accounting &amp; Bookkeeping</a></li><li><a href="/services#business-planning">Business Planning &amp; Setup</a></li><li><a href="/services#payroll-services">Payroll Services</a></li><li><a href="/remote-filing">Remote Filing</a></li><li><a href="/services#itin-services">ITIN Application &amp; Renewal</a></li><li><a href="/services#notary-services">Notary Public Services</a></li></ul>
+    </div>
+    <div>
+      <h2>Need Help With Your Taxes?</h2>
+      <p>We will walk you through the process, whether you are filing for yourself or your business.</p>
+      <a class="btn btn-gold" href="https://calendly.com/ramirezlegacyconsulting" target="_blank" rel="noopener noreferrer">BOOK A CONSULTATION</a>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <p>© Ramirez Legacy Consulting LLC. All rights reserved.</p>
+    <nav aria-label="Legal">
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms</a>
+    </nav>
+  </div>
+</footer>
+<script type="module" src="/js/site.js"></script>
 </body>
 </html>
