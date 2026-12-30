@@ -203,7 +203,7 @@ check(home.includes("Ready to File Your Taxes?"), "home closing heading");
 check(home.includes("BOOK YOUR TAX APPOINTMENT TODAY"), "home closing button");
 check(!/testimonial/i.test(home), "home has no testimonials");
 
-const about = decode(read("about.html"));
+const about = decode(read("about.html")).replaceAll("&nbsp;", " ");
 check(about.includes("ABOUT US"), "about banner");
 check(about.includes('<main id="main" class="about-page">'), "about typography scoped to main");
 check(about.includes('<h2 class="about-intro"><span>A Trusted Partner for Individuals</span> <span>and Small Businesses</span></h2>'), "about subheading line break");
