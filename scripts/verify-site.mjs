@@ -205,7 +205,8 @@ check(!/testimonial/i.test(home), "home has no testimonials");
 
 const about = decode(read("about.html"));
 check(about.includes("ABOUT US"), "about banner");
-check(about.includes("A Trusted Partner for Individuals and Small Businesses"), "about subheading");
+check(about.includes('<main id="main" class="about-page">'), "about typography scoped to main");
+check(about.includes('<h2 class="about-intro"><span>A Trusted Partner for Individuals</span> <span>and Small Businesses</span></h2>'), "about subheading line break");
 check(
   about.includes(
     "We bring more than 15 years of experience to our work preparing tax returns and keeping accurate books for families and small business owners.",
@@ -266,8 +267,16 @@ for (const [label, href] of serviceButtons) {
 }
 check(services.includes('href="/contact">REQUEST GUIDANCE'), "guidance link leaves service unselected");
 check(services.includes("Individual tax preparation"), "personal includes");
-check(services.includes("QuickBooks setup support"), "bookkeeping includes");
-check(services.includes("Business tax identification number"), "bookkeeping what to bring");
+const accounting = services.match(/<section[^>]*id="accounting-bookkeeping"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? "";
+check(accounting.includes("We organize your transactions each month so you can see where your money goes."), "bookkeeping description");
+check(accounting.includes('src="/images/photos/service-bookkeeping.jpg"'), "bookkeeping photo");
+check(accounting.includes('href="/contact?service=Accounting%20%26%20Bookkeeping">TALK TO AN ACCOUNTING SPECIALIST</a>'), "bookkeeping contact link");
+check(!/What to Bring|Business tax identification number|Business banking information|Previous records/i.test(accounting), "no duplicate bookkeeping checklist");
+const includesList = accounting.match(/>Includes<\/h3>\s*<ul[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? "";
+check((includesList.match(/<li>/g) ?? []).length === 4, "four bookkeeping items");
+for (const item of ["Monthly transaction tracking", "Financial reports", "QuickBooks setup support", "Year-end profit and loss summaries"]) {
+  check(includesList.includes(item), `bookkeeping includes ${item}`);
+}
 check(services.includes("We do not promise an approval or a processing time."), "itin does not promise approval");
 check(services.includes("Not Sure Which Service You Need?"), "services closing");
 
@@ -430,6 +439,8 @@ const css = read("styles.css").toLowerCase();
 for (const bad of ["teal", "#00d084", "#10b981", "#00c853", "#008080", "#14b8a6", "#20c997", "seagreen", "limegreen", "emerald"]) {
   check(!css.includes(bad), `css contains ${bad}`);
 }
+check(/\.about-page\s*\{[^}]*font-size: 1\.125rem;[^}]*line-height: 1\.7;/.test(css), "larger about body copy");
+check(/\.about-page \.section h2\s*\{[^}]*font-size: clamp[^}]*font-weight: 700;[^}]*text-wrap: balance;/.test(css), "responsive about section headings");
 check(!/\bgreen\b/.test(css), "css has no green accent");
 for (const color of ["#0b1f3a", "#0f2544", "#16335b", "#c89b2b", "#d4a93a", "#e3bd52", "#ffffff", "#f5f7fa", "#3b82f6"]) {
   check(css.includes(color), `css includes ${color}`);
@@ -478,6 +489,7 @@ check(docs.includes(REMOTE_FILING_CONFIRMATION), "docs include confirmation sent
 
 for (const file of scannedFiles) {
   if (!/\.(html|css|js|mjs|md|json|toml)$/.test(file)) continue;
+  if (file.startsWith(join(root, ".build-spec", "/"))) continue;
   check(!readFileSync(file, "utf8").includes(".build-spec"), `${relative(root, file)} does not mention build-spec`);
 }
 
